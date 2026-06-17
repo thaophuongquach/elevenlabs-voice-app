@@ -18,16 +18,24 @@
             <div class="card">
                 <div class="input-group">
                     <label for="api-key">ElevenLabs API Key</label>
-                    <input type="password" id="api-key" placeholder="Enter your API key to keep it secure locally" autocomplete="off">
-                    <small>Your key is stored securely in your browser session.</small>
-                    
-                    <div class="credit-info hidden" id="credit-info">
+                    <input type="password" id="api-key" placeholder="sk_...">
+                    <small style="color: var(--text-muted); margin-top: 5px;">Your key is stored locally in your browser.</small>
+                </div>
+                
+                <div class="input-group">
+                    <label for="gemini-key">Gemini API Key (For Enhance Tool) <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--accent); font-size: 0.8rem; text-decoration: none;">Get Free Key</a></label>
+                    <input type="password" id="gemini-key" placeholder="AIza...">
+                </div>
+
+                <div class="credit-info hidden" id="credit-info">
                         <p>Credits Remaining: <strong id="credit-count">Loading...</strong></p>
-                    </div>
                 </div>
 
                 <div class="input-group">
-                    <label for="script-text">Your Script</label>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <label for="script-text" style="margin-bottom: 0;">Your Script</label>
+                        <button id="enhance-btn" class="enhance-btn">✨ Enhance Script with AI</button>
+                    </div>
                     <textarea id="script-text" rows="6" placeholder="Type what you want Adam to say..."></textarea>
                     
                     <button id="breakdown-btn" class="secondary-btn" style="margin-top: 10px; width: 100%;">
