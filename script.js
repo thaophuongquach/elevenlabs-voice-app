@@ -1,8 +1,8 @@
 document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('api-key');
-    const geminiKeyInput = document.getElementById('gemini-key');
     const scriptText = document.getElementById('script-text');
-    const enhanceBtn = document.getElementById('enhance-btn');
+    const applyMasterBtn = document.getElementById('apply-master-emotion-btn');
+    const masterEmotionSelect = document.getElementById('master-emotion');
     const breakdownBtn = document.getElementById('breakdown-btn');
     const sentenceBlocksContainer = document.getElementById('sentence-blocks-container');
     const costEstimate = document.getElementById('cost-estimate');
@@ -81,52 +81,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // AI Enhance Logic
-    enhanceBtn.addEventListener('click', async () => {
-        const geminiKey = geminiKeyInput.value.trim();
+    // Apply Master Emotion Logic
+    applyMasterBtn.addEventListener('click', () => {
+        const emotion = masterEmotionSelect.value;
         const text = scriptText.value.trim();
 
         if (!text) return alert("Please paste some script text first!");
-        if (!geminiKey) return alert("Please enter your free Gemini API Key first to use the Enhance tool! Click the 'Get Free Key' link to get one.");
+        if (!emotion) return alert("Please select an emotion from the dropdown first!");
 
-        enhanceBtn.textContent = '✨ Enhancing...';
-        enhanceBtn.disabled = true;
-
-        try {
-            const prompt = `Act as a professional voice director. Rewrite and enhance the following script by inserting ElevenLabs V3 emotional tags like [laughs], [sighs], [angry], [whispers], [sad], [excited] where appropriate to make it sound incredibly natural and expressive. You may add minor conversational filler words if it improves the flow. Do NOT change the core meaning of the text. ONLY return the final text, no explanations, no markdown formatting.\n\nScript: ${text}`;
-
-            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    contents: [{ parts: [{ text: prompt }] }]
-                })
-            });
-
-            if (!response.ok) {
-                const err = await response.json().catch(() => ({}));
-                throw new Error(err.error?.message || "Failed to fetch from Gemini");
-            }
-
-            const data = await response.json();
-            const enhancedText = data.candidates?.[0]?.content?.parts?.[0]?.text;
-
-            if (enhancedText) {
-                scriptText.value = enhancedText.trim();
-                // Flash the textarea green to indicate success
-                scriptText.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
-                setTimeout(() => scriptText.style.backgroundColor = '', 1000);
-            } else {
-                throw new Error("No text returned from Gemini");
-            }
-
-        } catch (err) {
-            console.error("Enhance error:", err);
-            alert(`AI Enhance failed: ${err.message}`);
-        } finally {
-            enhanceBtn.textContent = '✨ Enhance Script with AI';
-            enhanceBtn.disabled = false;
-        }
+        // Remove any existing tags at the very beginning to avoid stacking them infinitely
+        const cleanText = text.replace(/^\[.*?\]\s*/, '');
+        
+        scriptText.value = emotion + cleanText;
+        
+        // Flash textarea to indicate success
+        scriptText.style.backgroundColor = 'rgba(99, 102, 241, 0.1)';
+        setTimeout(() => scriptText.style.backgroundColor = '', 500);
     });
 
     // Break Down logic

@@ -22,19 +22,25 @@
                     <small style="color: var(--text-muted); margin-top: 5px;">Your key is stored locally in your browser.</small>
                 </div>
                 
-                <div class="input-group">
-                    <label for="gemini-key">Gemini API Key (For Enhance Tool) <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--accent); font-size: 0.8rem; text-decoration: none;">Get Free Key</a></label>
-                    <input type="password" id="gemini-key" placeholder="AIza...">
-                </div>
-
-                <div class="credit-info hidden" id="credit-info">
+                <div id="credit-info" class="hidden">
                         <p>Credits Remaining: <strong id="credit-count">Loading...</strong></p>
                 </div>
 
                 <div class="input-group">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
                         <label for="script-text" style="margin-bottom: 0;">Your Script</label>
-                        <button id="enhance-btn" class="enhance-btn">✨ Enhance Script with AI</button>
+                        <div style="display: flex; gap: 5px; align-items: center;">
+                            <select id="master-emotion" class="emotion-select" style="font-size: 0.8rem; padding: 0.3rem;">
+                                <option value="">No Global Emotion</option>
+                                <option value="[excited] ">Excited</option>
+                                <option value="[laughs] ">Laughing</option>
+                                <option value="[angry] ">Angry</option>
+                                <option value="[whispers] ">Whispering</option>
+                                <option value="[sad] ">Sad</option>
+                                <option value="[chuckles] ">Chuckling</option>
+                            </select>
+                            <button id="apply-master-emotion-btn" class="secondary-btn" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;">Apply to Whole Script</button>
+                        </div>
                     </div>
                     <textarea id="script-text" rows="6" placeholder="Type what you want Adam to say..."></textarea>
                     
