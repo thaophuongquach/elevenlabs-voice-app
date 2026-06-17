@@ -29,7 +29,10 @@
                 <div class="input-group">
                     <label for="script-text">Your Script</label>
                     <textarea id="script-text" rows="6" placeholder="Type what you want Adam to say..."></textarea>
-                    <small id="cost-estimate" class="hidden" style="color: var(--accent); margin-top: 8px;">Estimated Cost: <strong id="cost-count">0</strong> credits</small>
+                    <div id="cost-estimate" class="hidden" style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.8rem;">
+                        <span style="color: var(--accent);">Estimated Cost: <strong id="cost-count">0</strong> credits</span>
+                        <span style="color: #10b981;" id="saved-estimate-container" class="hidden">Credits Saved: <strong id="saved-count">0</strong></span>
+                    </div>
                 </div>
 
                 <button id="generate-btn" class="primary-btn">

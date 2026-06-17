@@ -10,9 +10,58 @@ document.addEventListener('DOMContentLoaded', () => {
     const creditCount = document.getElementById('credit-count');
     const costEstimate = document.getElementById('cost-estimate');
     const costCount = document.getElementById('cost-count');
+    const savedEstimateContainer = document.getElementById('saved-estimate-container');
+    const savedCount = document.getElementById('saved-count');
 
     // Voice ID for Adam
     const ADAM_VOICE_ID = 'pNInz6obpgDQGcFmaJgB';
+
+    // Sentence Audio Cache
+    const audioCache = {};
+
+    // Helper to split text into sentences
+    function splitIntoSentences(text) {
+        return text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [];
+    }
+
+    // Helper to concatenate ArrayBuffers
+    function concatenateArrayBuffers(buffers) {
+        const totalLength = buffers.reduce((acc, buf) => acc + buf.byteLength, 0);
+        const result = new Uint8Array(totalLength);
+        let offset = 0;
+        for (const buf of buffers) {
+            result.set(new Uint8Array(buf), offset);
+            offset += buf.byteLength;
+        }
+        return result.buffer;
+    }
+
+    // Helper to fetch audio
+    async function fetchAudioBuffer(text, apiKey) {
+        const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ADAM_VOICE_ID}`, {
+            method: 'POST',
+            headers: {
+                'Accept': 'audio/mpeg',
+                'Content-Type': 'application/json',
+                'xi-api-key': apiKey
+            },
+            body: JSON.stringify({
+                text: text,
+                model_id: 'eleven_v3',
+                voice_settings: {
+                    stability: 0.5,
+                    similarity_boost: 0.75
+                }
+            })
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw new Error(errorData.detail?.message || `API Error: ${response.status} ${response.statusText}`);
+        }
+
+        return await response.arrayBuffer();
+    }
 
     // Automatically check credits when API key is inputted
     apiKeyInput.addEventListener('input', () => {
@@ -31,12 +80,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Automatically calculate cost based on text length
+    // Automatically calculate cost and savings based on text length and cache
     scriptText.addEventListener('input', () => {
-        const textLength = scriptText.value.length;
-        if (textLength > 0) {
-            costCount.textContent = textLength.toLocaleString();
+        const fullText = scriptText.value.trim();
+        if (fullText.length > 0) {
+            const sentences = splitIntoSentences(fullText).map(s => s.trim()).filter(s => s.length > 0);
+            
+            let totalCost = 0;
+            let totalSaved = 0;
+
+            for (const sentence of sentences) {
+                if (audioCache[sentence]) {
+                    totalSaved += sentence.length;
+                } else {
+                    totalCost += sentence.length;
+                }
+            }
+
+            costCount.textContent = totalCost.toLocaleString();
             costEstimate.classList.remove('hidden');
+
+            if (totalSaved > 0) {
+                savedCount.textContent = totalSaved.toLocaleString();
+                savedEstimateContainer.classList.remove('hidden');
+            } else {
+                savedEstimateContainer.classList.add('hidden');
+            }
         } else {
             costEstimate.classList.add('hidden');
         }
@@ -60,30 +129,25 @@ document.addEventListener('DOMContentLoaded', () => {
         setLoadingState(true);
 
         try {
-            const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ADAM_VOICE_ID}`, {
-                method: 'POST',
-                headers: {
-                    'Accept': 'audio/mpeg',
-                    'Content-Type': 'application/json',
-                    'xi-api-key': apiKey
-                },
-                body: JSON.stringify({
-                    text: text,
-                    model_id: 'eleven_v3',
-                    voice_settings: {
-                        stability: 0.5,
-                        similarity_boost: 0.75
-                    }
-                })
-            });
+            const sentences = splitIntoSentences(text).map(s => s.trim()).filter(s => s.length > 0);
+            const buffersToConcat = [];
 
-            if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                throw new Error(errorData.detail?.message || `API Error: ${response.status} ${response.statusText}`);
+            for (let i = 0; i < sentences.length; i++) {
+                const sentence = sentences[i];
+                btnText.textContent = `Generating ${i + 1}/${sentences.length}...`;
+                
+                if (audioCache[sentence]) {
+                    buffersToConcat.push(audioCache[sentence]);
+                } else {
+                    const buffer = await fetchAudioBuffer(sentence, apiKey);
+                    audioCache[sentence] = buffer;
+                    buffersToConcat.push(buffer);
+                }
             }
 
-            // Convert the response to a Blob (audio file)
-            const audioBlob = await response.blob();
+            // Concatenate all chunks
+            const finalBuffer = concatenateArrayBuffers(buffersToConcat);
+            const audioBlob = new Blob([finalBuffer], { type: 'audio/mpeg' });
             
             // Create a URL for the Blob and set it as the audio source
             const audioUrl = URL.createObjectURL(audioBlob);
@@ -97,6 +161,9 @@ document.addEventListener('DOMContentLoaded', () => {
             
             // Fetch and update remaining credits
             await updateCredits(apiKey);
+
+            // Re-trigger input event to update the UI savings counter
+            scriptText.dispatchEvent(new Event('input'));
 
         } catch (error) {
             console.error('Error generating audio:', error);
