@@ -29,14 +29,23 @@
                 <div class="input-group">
                     <label for="script-text">Your Script</label>
                     <textarea id="script-text" rows="6" placeholder="Type what you want Adam to say..."></textarea>
-                    <div id="cost-estimate" class="hidden" style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.8rem;">
-                        <span style="color: var(--accent);">Estimated Cost: <strong id="cost-count">0</strong> credits</span>
-                        <span style="color: #10b981;" id="saved-estimate-container" class="hidden">Credits Saved: <strong id="saved-count">0</strong></span>
+                    
+                    <button id="breakdown-btn" class="secondary-btn" style="margin-top: 10px; width: 100%;">
+                        Break Down into Sentences
+                    </button>
+                    
+                    <div id="cost-estimate" class="hidden" style="margin-top: 12px; display: flex; justify-content: space-between; font-size: 0.8rem; padding: 10px; background-color: var(--bg-color); border-radius: 8px;">
+                        <span style="color: var(--text-main);">Total Estimated Cost: <strong id="cost-count" style="color: var(--accent);">0</strong> credits</span>
+                        <span style="color: #10b981;" id="saved-estimate-container" class="hidden">Total Saved: <strong id="saved-count">0</strong></span>
                     </div>
                 </div>
 
+                <div id="sentence-blocks-container" style="margin-bottom: 20px;">
+                    <!-- Dynamic sentence blocks will go here -->
+                </div>
+
                 <button id="generate-btn" class="primary-btn">
-                    <span class="btn-text">Generate Audio</span>
+                    <span class="btn-text">Generate Final Audio Track</span>
                     <div class="spinner hidden" id="loading-spinner"></div>
                 </button>
 

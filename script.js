@@ -1,6 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
     const apiKeyInput = document.getElementById('api-key');
     const scriptText = document.getElementById('script-text');
+    const breakdownBtn = document.getElementById('breakdown-btn');
+    const sentenceBlocksContainer = document.getElementById('sentence-blocks-container');
+    const costEstimate = document.getElementById('cost-estimate');
+    const costCount = document.getElementById('cost-count');
+    const savedEstimateContainer = document.getElementById('saved-estimate-container');
+    const savedCount = document.getElementById('saved-count');
     const generateBtn = document.getElementById('generate-btn');
     const btnText = document.querySelector('.btn-text');
     const spinner = document.getElementById('loading-spinner');
@@ -8,10 +14,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const audioPlayer = document.getElementById('audio-player');
     const creditInfo = document.getElementById('credit-info');
     const creditCount = document.getElementById('credit-count');
-    const costEstimate = document.getElementById('cost-estimate');
-    const costCount = document.getElementById('cost-count');
-    const savedEstimateContainer = document.getElementById('saved-estimate-container');
-    const savedCount = document.getElementById('saved-count');
 
     // Voice ID for Adam
     const ADAM_VOICE_ID = 'pNInz6obpgDQGcFmaJgB';
@@ -19,12 +21,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Sentence Audio Cache
     const audioCache = {};
 
-    // Helper to split text into sentences
     function splitIntoSentences(text) {
         return text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) || [];
     }
 
-    // Helper to concatenate ArrayBuffers
     function concatenateArrayBuffers(buffers) {
         const totalLength = buffers.reduce((acc, buf) => acc + buf.byteLength, 0);
         const result = new Uint8Array(totalLength);
@@ -36,7 +36,6 @@ document.addEventListener('DOMContentLoaded', () => {
         return result.buffer;
     }
 
-    // Helper to fetch audio
     async function fetchAudioBuffer(text, apiKey) {
         const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${ADAM_VOICE_ID}`, {
             method: 'POST',
@@ -57,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
-            throw new Error(errorData.detail?.message || `API Error: ${response.status} ${response.statusText}`);
+            throw new Error(errorData.detail?.message || `API Error: ${response.status}`);
         }
 
         return await response.arrayBuffer();
@@ -80,96 +79,183 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    // Automatically calculate cost and savings based on text length and cache
-    scriptText.addEventListener('input', () => {
+    // Break Down logic
+    breakdownBtn.addEventListener('click', () => {
         const fullText = scriptText.value.trim();
-        if (fullText.length > 0) {
-            const sentences = splitIntoSentences(fullText).map(s => s.trim()).filter(s => s.length > 0);
-            
-            let totalCost = 0;
-            let totalSaved = 0;
-
-            for (const sentence of sentences) {
-                if (audioCache[sentence]) {
-                    totalSaved += sentence.length;
-                } else {
-                    totalCost += sentence.length;
-                }
-            }
-
-            costCount.textContent = totalCost.toLocaleString();
-            costEstimate.classList.remove('hidden');
-
-            if (totalSaved > 0) {
-                savedCount.textContent = totalSaved.toLocaleString();
-                savedEstimateContainer.classList.remove('hidden');
-            } else {
-                savedEstimateContainer.classList.add('hidden');
-            }
-        } else {
-            costEstimate.classList.add('hidden');
+        if (!fullText) {
+            alert("Please paste some script text first!");
+            return;
         }
+
+        const sentences = splitIntoSentences(fullText).map(s => s.trim()).filter(s => s.length > 0);
+        sentenceBlocksContainer.innerHTML = ''; // Clear existing blocks
+
+        sentences.forEach((sentence, index) => {
+            const block = document.createElement('div');
+            block.className = 'sentence-block';
+            
+            block.innerHTML = `
+                <div style="display: flex; justify-content: space-between;">
+                    <strong style="color: var(--accent);">Sentence ${index + 1}</strong>
+                    <span class="sentence-status" id="status-${index}"></span>
+                </div>
+                <textarea id="text-${index}">${sentence}</textarea>
+                <div class="sentence-actions">
+                    <select id="emotion-${index}" class="emotion-select">
+                        <option value="">Normal (No Emotion)</option>
+                        <option value="[whispers] ">Whispering</option>
+                        <option value="[angry] ">Angry</option>
+                        <option value="[laughs] ">Laughing</option>
+                        <option value="[sad] ">Sad</option>
+                        <option value="[excited] ">Excited</option>
+                    </select>
+                    <button class="secondary-btn play-btn" id="play-${index}">Preview</button>
+                </div>
+            `;
+            sentenceBlocksContainer.appendChild(block);
+
+            const textarea = document.getElementById(`text-${index}`);
+            const select = document.getElementById(`emotion-${index}`);
+            
+            const updateStatus = () => {
+                const text = textarea.value.trim();
+                const emotion = select.value;
+                const fullPrompt = emotion + text;
+                const statusSpan = document.getElementById(`status-${index}`);
+                
+                if (audioCache[fullPrompt]) {
+                    statusSpan.textContent = "✓ Cached (0 credits)";
+                    statusSpan.className = "sentence-status cached";
+                } else {
+                    statusSpan.textContent = `Cost: ${fullPrompt.length} credits`;
+                    statusSpan.className = "sentence-status";
+                }
+                updateTotalCost();
+            };
+
+            textarea.addEventListener('input', updateStatus);
+            select.addEventListener('change', updateStatus);
+            
+            // Preview Button Logic
+            document.getElementById(`play-${index}`).addEventListener('click', async (e) => {
+                const apiKey = apiKeyInput.value.trim();
+                if (!apiKey) return alert("Please enter your ElevenLabs API Key.");
+                
+                const btn = e.target;
+                btn.textContent = "Loading...";
+                btn.disabled = true;
+
+                const text = textarea.value.trim();
+                const emotion = select.value;
+                const fullPrompt = emotion + text;
+
+                try {
+                    let buffer;
+                    if (audioCache[fullPrompt]) {
+                        buffer = audioCache[fullPrompt];
+                    } else {
+                        buffer = await fetchAudioBuffer(fullPrompt, apiKey);
+                        audioCache[fullPrompt] = buffer;
+                        updateStatus(); // Update to cached
+                    }
+                    
+                    const blob = new Blob([buffer], { type: 'audio/mpeg' });
+                    const url = URL.createObjectURL(blob);
+                    const audio = new Audio(url);
+                    audio.play();
+                } catch (err) {
+                    alert(`Error: ${err.message}`);
+                } finally {
+                    btn.textContent = "Preview";
+                    btn.disabled = false;
+                    updateCredits(apiKey);
+                }
+            });
+
+            // Initialize status
+            updateStatus();
+        });
+        
+        costEstimate.classList.remove('hidden');
     });
 
+    function updateTotalCost() {
+        let totalCost = 0;
+        let totalSaved = 0;
+        
+        const blocks = document.querySelectorAll('.sentence-block');
+        blocks.forEach((block, index) => {
+            const textarea = document.getElementById(`text-${index}`);
+            if(!textarea) return;
+
+            const text = textarea.value.trim();
+            const emotion = document.getElementById(`emotion-${index}`).value;
+            const fullPrompt = emotion + text;
+            
+            if (audioCache[fullPrompt]) {
+                totalSaved += fullPrompt.length;
+            } else {
+                totalCost += fullPrompt.length;
+            }
+        });
+
+        costCount.textContent = totalCost.toLocaleString();
+        
+        if (totalSaved > 0) {
+            savedCount.textContent = totalSaved.toLocaleString();
+            savedEstimateContainer.classList.remove('hidden');
+        } else {
+            savedEstimateContainer.classList.add('hidden');
+        }
+    }
+
+    // Generate Final Audio
     generateBtn.addEventListener('click', async () => {
         const apiKey = apiKeyInput.value.trim();
-        const text = scriptText.value.trim();
+        if (!apiKey) return alert('Please enter your ElevenLabs API Key.');
 
-        if (!apiKey) {
-            alert('Please enter your ElevenLabs API Key.');
-            return;
-        }
+        const blocks = document.querySelectorAll('.sentence-block');
+        if (blocks.length === 0) return alert('Please break down your script into sentences first by clicking the "Break Down into Sentences" button.');
 
-        if (!text) {
-            alert('Please enter some text for the script.');
-            return;
-        }
-
-        // Set UI to loading state
         setLoadingState(true);
 
         try {
-            const sentences = splitIntoSentences(text).map(s => s.trim()).filter(s => s.length > 0);
             const buffersToConcat = [];
 
-            for (let i = 0; i < sentences.length; i++) {
-                const sentence = sentences[i];
-                btnText.textContent = `Generating ${i + 1}/${sentences.length}...`;
+            for (let i = 0; i < blocks.length; i++) {
+                btnText.textContent = `Generating ${i + 1}/${blocks.length}...`;
                 
-                if (audioCache[sentence]) {
-                    buffersToConcat.push(audioCache[sentence]);
+                const text = document.getElementById(`text-${i}`).value.trim();
+                const emotion = document.getElementById(`emotion-${i}`).value;
+                const fullPrompt = emotion + text;
+                
+                if (audioCache[fullPrompt]) {
+                    buffersToConcat.push(audioCache[fullPrompt]);
                 } else {
-                    const buffer = await fetchAudioBuffer(sentence, apiKey);
-                    audioCache[sentence] = buffer;
+                    const buffer = await fetchAudioBuffer(fullPrompt, apiKey);
+                    audioCache[fullPrompt] = buffer;
                     buffersToConcat.push(buffer);
+                    // Update status text on the UI dynamically
+                    document.getElementById(`status-${i}`).textContent = "✓ Cached (0 credits)";
+                    document.getElementById(`status-${i}`).className = "sentence-status cached";
                 }
             }
 
-            // Concatenate all chunks
             const finalBuffer = concatenateArrayBuffers(buffersToConcat);
             const audioBlob = new Blob([finalBuffer], { type: 'audio/mpeg' });
             
-            // Create a URL for the Blob and set it as the audio source
             const audioUrl = URL.createObjectURL(audioBlob);
             audioPlayer.src = audioUrl;
-            
-            // Show the audio container
             audioContainer.classList.remove('hidden');
-            
-            // Auto-play the audio
             audioPlayer.play();
             
-            // Fetch and update remaining credits
             await updateCredits(apiKey);
-
-            // Re-trigger input event to update the UI savings counter
-            scriptText.dispatchEvent(new Event('input'));
+            updateTotalCost();
 
         } catch (error) {
             console.error('Error generating audio:', error);
             alert(`Failed to generate audio: ${error.message}`);
         } finally {
-            // Restore UI state
             setLoadingState(false);
         }
     });
@@ -212,7 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
             spinner.classList.remove('hidden');
         } else {
             generateBtn.disabled = false;
-            btnText.textContent = 'Generate Audio';
+            btnText.textContent = 'Generate Final Audio Track';
             spinner.classList.add('hidden');
         }
     }
