@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElevenLabs Voice AI - Adam</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Voice Studio</h1>
+            <p>Generate highly realistic speech using ElevenLabs</p>
+        </header>
+
+        <main>
+            <div class="card">
+                <div class="input-group">
+                    <label for="api-key">ElevenLabs API Key</label>
+                    <input type="password" id="api-key" placeholder="Enter your API key to keep it secure locally" autocomplete="off">
+                    <small>Your key is stored securely in your browser session.</small>
+                    
+                    <div class="credit-info hidden" id="credit-info">
+                        <p>Credits Remaining: <strong id="credit-count">Loading...</strong></p>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="script-text">Your Script</label>
+                    <textarea id="script-text" rows="6" placeholder="Type what you want Adam to say..."></textarea>
+                    <small id="cost-estimate" class="hidden" style="color: var(--accent); margin-top: 8px;">Estimated Cost: <strong id="cost-count">0</strong> credits</small>
+                </div>
+
+                <button id="generate-btn" class="primary-btn">
+                    <span class="btn-text">Generate Audio</span>
+                    <div class="spinner hidden" id="loading-spinner"></div>
+                </button>
+
+                <div class="audio-container hidden" id="audio-container">
+                    <h3>Generated Audio:</h3>
+                    <audio id="audio-player" controls></audio>
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
