@@ -46,7 +46,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (apiKey.length >= 32) {
             updateCredits(apiKey);
         } else {
-            creditInfo.classList.add('hidden');
+            creditInfo.style.display = 'none';
         }
     });
 
@@ -87,7 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const audioBlob = new Blob([buffer], { type: 'audio/mpeg' });
             const audioUrl = URL.createObjectURL(audioBlob);
             audioPlayer.src = audioUrl;
-            audioContainer.classList.remove('hidden');
+            audioContainer.style.display = 'block';
             audioPlayer.play();
 
             await updateCredits(apiKey);
@@ -102,7 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function updateCredits(apiKey) {
         creditCount.textContent = 'Loading...';
-        creditInfo.classList.remove('hidden');
+        creditInfo.style.display = 'block';
 
         try {
             const response = await fetch('https://api.elevenlabs.io/v1/user', {
